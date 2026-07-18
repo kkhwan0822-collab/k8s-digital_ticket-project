@@ -1,0 +1,16 @@
+[Unit]
+Description=MySQL Orchestrator
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/usr/local/orchestrator
+ExecStart=/usr/local/orchestrator/orchestrator -config /etc/orchestrator/orchestrator.conf.json http
+# 시작 직후 auto-discover.sh 자동 실행 (토폴로지 재등록)
+ExecStartPost=/etc/orchestrator/auto-discover.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

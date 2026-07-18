@@ -1,0 +1,106 @@
+=<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>식권 결제 - 메가존 대학교</title>
+<style>
+:root{--primary:#0052cc;--navy:#001f3f;--bg:#f0f2f5;--footer-bg:#1a1e26;--footer-text:#adb5bd}
+*{box-sizing:border-box}
+body{font-family:'Pretendard',sans-serif;background:var(--bg);margin:0;color:#333}
+.header{background:var(--navy);color:#fff;padding:36px 20px;text-align:center}
+.header h1{margin:0;font-size:1.9rem;font-weight:900}
+.container{max-width:580px;margin:50px auto;padding:0 20px}
+.pay-card{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.1);padding:32px}
+.pay-title{font-size:1.4rem;font-weight:700;color:var(--navy);border-bottom:2px solid #eee;padding-bottom:14px;margin-bottom:24px;display:flex;align-items:center;justify-content:center;gap:8px}
+.info-row{display:flex;justify-content:space-between;margin-bottom:18px;font-size:1.05rem}
+.info-label{color:#666;font-weight:500}
+.info-value{font-weight:700;color:#222}
+.price-total{background:#f8f9fa;padding:18px;border-radius:12px;margin-top:24px;border:1px dashed #ccc;display:flex;justify-content:space-between;align-items:center}
+.total-label{font-weight:700;font-size:1.15rem;color:var(--navy)}
+.total-price{font-size:1.7rem;font-weight:900;color:#ff5e00}
+.err-msg{background:#fff3cd;border:1px solid #ffc107;padding:12px 16px;border-radius:10px;margin-top:18px;color:#856404;font-size:.93rem;display:none}
+.btn-group{display:flex;gap:10px;margin-top:28px}
+.btn{flex:1;padding:16px;border-radius:10px;font-weight:700;cursor:pointer;font-size:1.05rem;border:none;transition:.3s}
+.btn-cancel{background:#e0e0e0;color:#555;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
+.btn-cancel:hover{background:#d0d0d0}
+.btn-pay{background:var(--primary);color:#fff}
+.btn-pay:hover:not(:disabled){background:#003d99;transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,82,204,.3)}
+.btn-pay:disabled{background:#aaa;cursor:not-allowed}
+footer{background:var(--footer-bg);color:var(--footer-text);padding:28px 0;margin-top:80px;text-align:center;font-size:.78rem}
+</style>
+</head>
+<body>
+<div class="header"><h1>결제하기</h1></div>
+<div class="container">
+  <div class="pay-card">
+    <div class="pay-title">🎟️ 주문 정보 확인</div>
+    <div class="info-row"><span class="info-label">선택한 메뉴</span><span id="meal-name" class="info-value">-</span></div>
+    <div class="info-row"><span class="info-label">식사 구분</span><span id="meal-type" class="info-value">-</span></div>
+    <div class="info-row"><span class="info-label">결제 일시</span><span id="current-date" class="info-value"></span></div>
+    <div class="price-total">
+      <span class="total-label">최종 결제 금액</span>
+      <span id="total-price" class="total-price">₩ 0</span>
+    </div>
+    <div class="err-msg" id="err-msg"></div>
+    <div class="btn-group">
+      <a href="/" class="btn btn-cancel">취소</a>
+      <button class="btn btn-pay" id="pay-btn" onclick="processPayment()">결제 완료하기</button>
+    </div>
+  </div>
+</div>
+<footer>© 2026. MEGAZONE STATE UNIVERSITY. ALL RIGHTS RESERVED.</footer>
+<script>
+const p=new URLSearchParams(location.search);
+const menuId=p.get('menu_id');
+const mealType=p.get('type')||'';
+const price=p.get('price')||0;
+const menuName=decodeURIComponent(p.get('name')||'선택되지 않음');
+
+const MEAL_KO={breakfast:'☀️ 조식',lunch:'🌤️ 중식',dinner:'🌙 석식'};
+const WINDOWS={breakfast:[7,9],lunch:[11,13],dinner:[17,19]};
+
+document.getElementById('meal-name').textContent=menuName;
+document.getElementById('meal-type').textContent=MEAL_KO[mealType]||mealType;
+document.getElementById('total-price').textContent=`₩ ${Number(price).toLocaleString()}`;
+const now=new Date();
+document.getElementById('current-date').textContent=
+  `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} `+
+  `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+function isAvailable(){
+  const w=WINDOWS[mealType];
+  if(!w) return false;
+  const h=now.getHours();
+  return h>=w[0]&&h<w[1];
+}
+function showErr(msg){const e=document.getElementById('err-msg');e.style.display='block';e.textContent=msg;}
+
+if(!menuId){showErr('메뉴 정보가 없습니다. 메인으로 돌아가 주세요.');document.getElementById('pay-btn').disabled=true;}
+else if(!isAvailable()){
+  document.getElementById('pay-btn').disabled=true;
+  const w=WINDOWS[mealType]||[0,0];
+  showErr(`현재 구매 가능 시간이 아닙니다. (${w[0]}:00 ~ ${w[1]}:00)`);
+}
+
+async function processPayment(){
+  const btn=document.getElementById('pay-btn');
+  btn.disabled=true; btn.textContent='처리 중...';
+  try{
+    const res=await fetch('/api/purchase',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'include',
+      body:JSON.stringify({meal_type:mealType,menu_id:parseInt(menuId)}),
+    });
+    const data=await res.json();
+    if(!res.ok){showErr(data.detail||'결제에 실패했습니다.');btn.disabled=false;btn.textContent='결제 완료하기';return;}
+    alert(`${menuName} 식권 구매가 완료되었습니다!\n마이페이지에서 QR코드를 확인하세요.`);
+    location.href='/my';
+  }catch(e){
+    showErr('서버 통신 오류가 발생했습니다.');
+    btn.disabled=false;btn.textContent='결제 완료하기';
+  }
+}
+</script>
+</body>
+</html>

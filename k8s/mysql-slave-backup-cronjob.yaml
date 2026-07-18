@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mysql-slave-backup
+  namespace: default
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Seoul"      # 한국 시간 새벽 2시 고정
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          nodeSelector:
+            kubernetes.io/hostname: mysql-s
+          containers:
+          - name: backup
+            image: mysql:8.0
+            env:
+            - name: TZ
+              value: "Asia/Seoul"   # 컨테이너 내부 시간도 한국으로 설정
+            command:
+            - sh
+            - -c
+            - mysqldump -h mysql-slave.default.svc.cluster.local -u root -puser1234 --all-databases > /backup/slave_$(date +%Y%m%d).sql
+            volumeMounts:
+            - name: backup
+              mountPath: /backup
+          restartPolicy: OnFailure
+          volumes:
+          - name: backup
+            nfs:
+              server: 172.16.0.3
+              path: /mnt/DATA2/mysql/slave/data

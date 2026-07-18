@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql-slave
+spec:
+  serviceName: "mysql-slave"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-slave
+  template:
+    metadata:
+      labels:
+        app: mysql-slave
+    spec:
+      # 파드를 무조건 'mysql-slave' 노드에 띄움
+      nodeSelector:
+        kubernetes.io/hostname: mysql-s
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: "user1234"
+        ports:
+        - containerPort: 3306
+          name: mysql
+        volumeMounts:
+        # 데이터: 슬레이브 노드의 실제 디스크 경로 (별도 PV/PVC 없이 hostPath 직접 사용)
+        - name: mysql-data
+          mountPath: /var/lib/mysql
+        - name: mysql-config
+          mountPath: /etc/mysql/my.cnf
+      volumes:
+      - name: mysql-data
+        hostPath:
+          path: /mnt/DATA/mysql/slave/data
+          type: DirectoryOrCreate
+      - name: mysql-config
+        hostPath:
+          path: /home/an/volumes/my.cnf
+          type: File
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-slave
+spec:
+  ports:
+    - port: 3306
+      targetPort: 3306
+  selector:
+    app: mysql-slave

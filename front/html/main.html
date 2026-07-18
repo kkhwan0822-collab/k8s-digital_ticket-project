@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>메가존 대학교 학식 시스템</title>
+<style>
+:root{--primary:#0052cc;--navy:#001f3f;--bg:#f0f2f5;--footer-bg:#1a1e26;--footer-text:#adb5bd}
+*{box-sizing:border-box}
+body{font-family:'Pretendard',sans-serif;background:var(--bg);margin:0;color:#333}
+.header{background:linear-gradient(rgba(0,31,63,.82),rgba(0,31,63,.82)),url('https://images.unsplash.com/photo-1567521464027-f127ff144326?auto=format&fit=crop&w=1200&q=80') center/cover;color:#fff;padding:60px 20px;text-align:center;position:relative}
+.header h1{margin:0;font-size:2.6rem;font-weight:900;letter-spacing:-1px}
+.header p{opacity:.9;font-size:1.05rem;margin-top:12px}
+.mypage-btn{position:absolute;top:20px;right:30px;background:rgba(255,255,255,.2);border:1px solid #fff;color:#fff;padding:8px 18px;border-radius:5px;text-decoration:none;font-weight:700;transition:.3s}
+.mypage-btn:hover{background:#fff;color:var(--navy)}
+.container{max-width:1100px;margin:50px auto 100px;padding:0 20px}
+.menu-wrapper{background:#fff;border-radius:20px;display:flex;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.date-sidebar{background:#f8f9fa;min-width:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-right:1px solid #eee;padding:20px}
+.date-sidebar .dv{font-size:.85rem;color:#888;margin-bottom:4px}
+.date-sidebar .dy{font-size:1.5rem;font-weight:700;color:#222}
+.meal-table{width:100%;border-collapse:collapse}
+.meal-table th{background:#f8f9fa;padding:18px 20px;text-align:left;font-size:.88rem;border-bottom:2px solid #eee}
+.meal-table td{padding:22px 20px;border-bottom:1px solid #f1f1f1;vertical-align:middle}
+.meal-type{font-weight:700;color:var(--primary);font-size:1rem;width:55px}
+.meal-img{width:130px;height:88px;border-radius:10px;object-fit:cover;background:#eee;display:block}
+.meal-name{font-size:1.05rem;font-weight:600;color:#222;margin-bottom:6px;display:block}
+.meal-price{font-size:.95rem;color:#ff5e00;font-weight:700;display:block}
+.meal-meta{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:10px;font-weight:600}
+.badge-time{background:#e6f0ff;color:var(--primary)}
+.badge-time.active{background:#0052cc;color:#fff}
+.badge-stock{background:#f0fff4;color:#2e7d32}
+.badge-stock.low{background:#fff8e1;color:#e65100}
+.badge-stock.out{background:#fce4ec;color:#c62828}
+.badge-stop{background:#fce4ec;color:#c62828}
+.buy-btn{background:var(--primary);color:#fff;border:none;padding:11px 22px;border-radius:8px;cursor:pointer;font-weight:700;transition:.2s;font-size:.92rem;white-space:nowrap}
+.buy-btn:hover:not(:disabled){background:#003d99;transform:scale(1.04)}
+.buy-btn:disabled{background:#ccc;cursor:not-allowed;transform:none}
+footer{background:var(--footer-bg);color:var(--footer-text);padding:40px 0 24px;margin-top:80px}
+.footer-top{border-bottom:1px solid #333;padding-bottom:16px;margin-bottom:24px}
+.footer-menu{max-width:1000px;margin:0 auto;display:flex;gap:24px;padding:0 20px}
+.footer-menu a{color:#fff;text-decoration:none;font-size:.88rem;font-weight:700}
+.footer-content{max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;padding:0 20px;flex-wrap:wrap;gap:16px}
+.address{line-height:1.8;font-size:.82rem}
+.address strong{color:#fff}
+.footer-logo h2{color:#fff;margin:0;font-size:1.1rem;opacity:.8}
+.footer-logo p{font-size:.68rem;margin-top:4px}
+.copyright{text-align:center;margin-top:32px;font-size:.78rem;opacity:.45}
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="/my" class="mypage-btn">마이페이지</a>
+  <h1>MEGAZONE UNIVERSITY</h1>
+  <p>IT 기반의 스마트한 캠퍼스 라이프, 메가존 학식 시스템</p>
+</div>
+<div class="container">
+  <div class="menu-wrapper">
+    <div class="date-sidebar">
+      <div class="dv" id="date-val">-</div>
+      <div class="dy" id="day-val">-</div>
+    </div>
+    <table class="meal-table">
+      <thead>
+        <tr>
+          <th>구분</th><th style="width:148px">이미지</th>
+          <th>오늘의 메뉴 & 가격</th>
+          <th style="text-align:right">식권구매</th>
+        </tr>
+      </thead>
+      <tbody id="menu-body"></tbody>
+    </table>
+  </div>
+</div>
+<footer>
+  <div class="footer-top"><div class="footer-menu">
+    <a href="#">개인정보처리방침</a><a href="#">영상정보처리기기운영관리방침</a>
+    <a href="#">이메일무단수집거부</a><a href="#">찾아오시는길</a>
+  </div></div>
+  <div class="footer-content">
+    <div class="address">
+      33303 경기도 성남시 수정구 메가존로 55 (메가존타워)<br>
+      <strong>TEL</strong> 031-123-4567 &nbsp; <strong>FAX</strong> 031-123-9999<br>
+      메가존대학교 학생지원처 식당관리팀
+    </div>
+    <div class="footer-logo">
+      <h2>MEGAZONE UNIVERSITY</h2>
+      <p>© 2026. MEGAZONE STATE UNIVERSITY. ALL RIGHTS RESERVED.</p>
+    </div>
+  </div>
+  <div class="copyright">본 사이트는 메가존 대학교 인프라 구축 프로젝트 포트폴리오용으로 제작되었습니다.</div>
+</footer>
+<script>
+const DAYS=['일','월','화','수','목','금','토'];
+const MEAL_KO={BREAKFAST:'조식',LUNCH:'중식',DINNER:'석식'};
+const WINDOWS={BREAKFAST:[7,9],LUNCH:[11,13],DINNER:[17,19]};
+
+const now=new Date();
+document.getElementById('date-val').textContent=
+  `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+document.getElementById('day-val').textContent=DAYS[now.getDay()]+'요일';
+
+function timeBadge(mt,available){
+  const [s,e]=WINDOWS[mt]||[0,0];
+  const label=`${String(s).padStart(2,'0')}:00~${String(e).padStart(2,'0')}:00`;
+  return `<span class="badge badge-time${available?' active':''}">${label}${available?' · 구매중':''}</span>`;
+}
+function stockBadge(stock){
+  if(stock<=0) return `<span class="badge badge-stock out">품절</span>`;
+  if(stock<=10) return `<span class="badge badge-stock low">잔여 ${stock}개</span>`;
+  return `<span class="badge badge-stock">잔여 ${stock}개</span>`;
+}
+
+async function load(){
+  const [menuRes,winRes]=await Promise.all([
+    fetch('/api/menus'),
+    fetch('/api/purchase/window')
+  ]);
+  const menus=await menuRes.json();
+  const windows=await winRes.json();
+
+  const winMap={};
+  windows.forEach(w=>winMap[w.meal_type.toUpperCase()]=w);
+
+  const tbody=document.getElementById('menu-body');
+  if(!menus.length){
+    tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:40px;color:#aaa">등록된 메뉴가 없습니다.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML=menus.map(m=>{
+    const mt=m.meal_type.toUpperCase();
+    const win=winMap[mt]||{};
+    const available=win.available&&m.stock_quantity>0&&m.is_active;
+    const img=m.image_url
+      ?`<img src="${m.image_url}" class="meal-img" alt="${m.menu_name}">`
+      :`<div class="meal-img" style="display:flex;align-items:center;justify-content:center;color:#bbb;font-size:.75rem">이미지없음</div>`;
+    const stopBadge=m.is_active?'':` <span class="badge badge-stop">판매중지</span>`;
+    const btnDisabled=available?'':'disabled';
+    const btnText=available?'구매하기':(m.stock_quantity<=0?'품절':(m.is_active?'시간 외':'판매중지'));
+    return `<tr>
+      <td class="meal-type">${MEAL_KO[mt]||mt}</td>
+      <td>${img}</td>
+      <td>
+        <span class="meal-name">${m.menu_name}</span>
+        <span class="meal-price">₩ ${Number(m.price).toLocaleString()}</span>
+        <div class="meal-meta">
+          ${timeBadge(mt,win.available)}
+          ${stockBadge(m.stock_quantity)}
+          ${stopBadge}
+        </div>
+      </td>
+      <td align="right">
+        <button class="buy-btn" ${btnDisabled}
+          onclick="location.href='/pay?menu_id=${m.menu_id}&type=${mt.toLowerCase()}&price=${m.price}&name=${encodeURIComponent(m.menu_name)}'">
+          ${btnText}
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+load().catch(()=>{
+  document.getElementById('menu-body').innerHTML=
+    '<tr><td colspan="4" style="text-align:center;padding:40px;color:#aaa">메뉴를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.</td></tr>';
+});
+</script>
+</body>
+</html>

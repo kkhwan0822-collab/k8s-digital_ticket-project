@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>마이페이지 - 메가존 대학교</title>
+<style>
+:root{--primary:#0052cc;--navy:#001f3f;--bg:#f0f2f5;--footer-bg:#1a1e26;--footer-text:#adb5bd}
+*{box-sizing:border-box}
+body{font-family:'Pretendard',sans-serif;background:var(--bg);margin:0;color:#333}
+.header{background:var(--navy);color:#fff;padding:36px 20px;text-align:center;position:relative}
+.header h1{margin:0;font-size:1.9rem;font-weight:900}
+.back-btn{position:absolute;left:28px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.2);border:1px solid #fff;color:#fff;padding:7px 16px;border-radius:5px;text-decoration:none;font-weight:700;transition:.3s;font-size:.9rem}
+.back-btn:hover{background:#fff;color:var(--navy)}
+.container{max-width:780px;margin:44px auto;padding:0 20px}
+.sec-title{font-size:1.2rem;font-weight:700;margin-bottom:16px;color:var(--navy)}
+.ticket-card{background:#fff;border-radius:14px;padding:20px 22px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.06);display:flex;align-items:center;gap:14px}
+.ticket-img{width:76px;height:54px;border-radius:8px;object-fit:cover;background:#eee;flex-shrink:0}
+.ticket-info{flex:1;min-width:0}
+.ticket-name{font-weight:700;font-size:1rem;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket-type{font-size:.82rem;color:var(--primary);font-weight:600;margin-bottom:3px}
+.ticket-meta{font-size:.8rem;color:#888}
+.ticket-price{font-weight:900;color:#ff5e00;font-size:1.05rem;white-space:nowrap}
+.ticket-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.badge-status{font-size:.78rem;padding:3px 10px;border-radius:10px;font-weight:600}
+.badge-unused{background:#e6f0ff;color:var(--primary)}
+.badge-used{background:#f0f0f0;color:#999}
+.btn-qr{background:var(--primary);color:#fff;border:none;padding:9px 18px;border-radius:7px;cursor:pointer;font-weight:700;font-size:.88rem;white-space:nowrap;transition:.2s}
+.btn-qr:hover{background:#003d99}
+.used-card{opacity:.6}
+.empty{text-align:center;padding:60px;color:#aaa;font-size:1rem}
+/* 모달 */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;justify-content:center;align-items:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:20px;padding:32px 28px;max-width:360px;width:92%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{margin:0 0 4px;font-size:1.25rem;color:var(--navy)}
+.modal .sub{color:#888;font-size:.85rem;margin-bottom:20px}
+.qr-box{background:#f8f9fa;border-radius:12px;padding:18px;margin-bottom:18px;min-height:170px;display:flex;align-items:center;justify-content:center}
+.qr-box img{max-width:170px}
+.used-overlay{width:170px;height:170px;background:rgba(200,200,200,.6);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.used-overlay span{font-size:1.4rem;font-weight:900;color:#888}
+.btn-use{width:100%;padding:15px;background:#2e7d32;color:#fff;border:none;border-radius:10px;font-size:1.05rem;font-weight:700;cursor:pointer;margin-bottom:8px;transition:.2s}
+.btn-use:hover{background:#1b5e20}
+.btn-use:disabled{background:#ccc;cursor:not-allowed}
+.btn-close{width:100%;padding:11px;background:#e0e0e0;color:#555;border:none;border-radius:10px;font-size:.95rem;cursor:pointer}
+.btn-close:hover{background:#d0d0d0}
+footer{background:var(--footer-bg);color:var(--footer-text);padding:26px 0;margin-top:60px;text-align:center;font-size:.78rem}
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="/" class="back-btn">← 메인</a>
+  <h1>마이페이지</h1>
+</div>
+<div class="container">
+  <div class="sec-title">🎟️ 내 식권 목록</div>
+  <div id="ticket-list"><div class="empty">로딩 중...</div></div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h2 id="modal-title">식권 QR 코드</h2>
+    <p class="sub" id="modal-sub">-</p>
+    <div class="qr-box" id="qr-box"><div style="color:#bbb;font-size:.85rem">QR 로딩 중...</div></div>
+    <button class="btn-use" id="btn-use" onclick="useTicket()">✅ 사용 완료</button>
+    <button class="btn-close" onclick="closeModal()">닫기</button>
+  </div>
+</div>
+
+<footer>© 2026. MEGAZONE STATE UNIVERSITY. ALL RIGHTS RESERVED.</footer>
+<script>
+const MEAL_KO={BREAKFAST:'☀️ 조식',LUNCH:'🌤️ 중식',DINNER:'🌙 석식'};
+let curToken=null;
+
+async function load(){
+  const list=document.getElementById('ticket-list');
+  try{
+    const res=await fetch('/api/my/tickets',{credentials:'include'});
+    if(!res.ok) throw new Error();
+    const tickets=await res.json();
+    if(!tickets.length){
+      list.innerHTML='<div class="empty">구매한 식권이 없습니다.<br><a href="/" style="color:var(--primary)">메인으로 이동</a></div>';
+      return;
+    }
+    list.innerHTML=tickets.map(t=>{
+      const used=t.status==='USED';
+      const img=t.image_url
+        ?`<img src="${t.image_url}" class="ticket-img" alt="${t.menu_name}">`
+        :`<div class="ticket-img"></div>`;
+      const usedInfo=used&&t.used_at?`<span> · 사용: ${t.used_at}</span>`:'';
+      return `<div class="ticket-card${used?' used-card':''}">
+        ${img}
+        <div class="ticket-info">
+          <div class="ticket-type">${MEAL_KO[t.meal_type]||t.meal_type}</div>
+          <div class="ticket-name">${t.menu_name}</div>
+          <div class="ticket-meta">구매: ${t.purchased_at}${usedInfo}</div>
+        </div>
+        <div class="ticket-price">₩ ${Number(t.price).toLocaleString()}</div>
+        <div class="ticket-actions">
+          <span class="badge-status ${used?'badge-used':'badge-unused'}">${used?'사용완료':'미사용'}</span>
+          ${used
+            ?`<div style="padding:9px 18px;font-size:.85rem;color:#aaa">완료</div>`
+            :`<button class="btn-qr" onclick="openQR('${t.qr_code_data}','${t.menu_name}','${t.purchased_at}')">QR 보기</button>`
+          }
+        </div>
+      </div>`;
+    }).join('');
+  }catch{
+    list.innerHTML='<div class="empty">데이터를 불러올 수 없습니다.</div>';
+  }
+}
+
+function openQR(token,name,date){
+  curToken=token;
+  document.getElementById('modal-title').textContent=name+' 식권';
+  document.getElementById('modal-sub').textContent='구매일: '+date;
+  document.getElementById('qr-box').innerHTML=
+    `<img src="/api/qr/${token}" alt="QR코드"
+      onerror="this.parentNode.innerHTML='<span style=color:#bbb;font-size:.85rem>QR 이미지를 불러올 수 없습니다.</span>'">`;
+  document.getElementById('btn-use').disabled=false;
+  document.getElementById('btn-use').textContent='✅ 사용 완료';
+  document.getElementById('modal-bg').classList.add('show');
+}
+function closeModal(){document.getElementById('modal-bg').classList.remove('show');curToken=null;}
+
+async function useTicket(){
+  if(!curToken)return;
+  const btn=document.getElementById('btn-use');
+  btn.disabled=true; btn.textContent='처리 중...';
+  try{
+    const res=await fetch(`/api/qr/${curToken}/use`,{method:'POST',credentials:'include'});
+    const data=await res.json();
+    if(res.ok){
+      document.getElementById('qr-box').innerHTML=
+        '<div class="used-overlay"><span>사용 완료</span></div>';
+      btn.textContent='사용 완료됨';
+      setTimeout(()=>{closeModal();load();},1200);
+    }else{
+      alert(data.detail||'처리 실패');
+      btn.disabled=false; btn.textContent='✅ 사용 완료';
+    }
+  }catch{
+    alert('서버 오류');btn.disabled=false;btn.textContent='✅ 사용 완료';
+  }
+}
+
+document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+load();
+</script>
+</body>
+</html>

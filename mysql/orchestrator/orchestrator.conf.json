@@ -1,0 +1,40 @@
+{
+  "Debug": true,
+  "ListenAddress": ":3000",
+
+  "BackendDB": "sqlite",
+  "SQLite3DataFile": "/var/lib/orchestrator/orchestrator.db",
+
+  "MySQLTopologyUser": "orchestrator",
+  "MySQLTopologyPassword": "orch1234",
+
+  "MySQLConnectTimeoutSeconds": 2,
+  "MySQLTopologyReadTimeoutSeconds": 5,
+
+  "HostnameResolveMethod": "none",
+  "MySQLHostnameResolveMethod": "@@report_host",
+
+  "InstancePollSeconds": 3,
+  "RecoveryPollSeconds": 3,
+  "UnseenInstanceForgetHours": 1,
+
+  "DiscoverByShowSlaveHosts": true,
+
+  "RecoverMasterClusterFilters": ["*"],
+  "RecoverIntermediateMasterClusterFilters": ["*"],
+  "RecoveryEnabled": true,
+  "RecoveryPeriodBlockSeconds": 10,
+
+  "OnFailoverSuccessProcesses": [
+    "/etc/orchestrator/failover.sh {successorHost} {successorPort}"
+  ],
+  "PostMasterFailoverProcesses": [
+    "/etc/orchestrator/failover.sh {successorHost} {successorPort}"
+  ],
+  "PostFailoverProcesses": [
+    "/etc/orchestrator/failover.sh {successorHost} {successorPort}"
+  ],
+
+  "DetectClusterAliasQuery": "SELECT 'megazone-cluster'",
+  "MasterFailoverDetachReplicaMasterHost": true
+}

@@ -1,0 +1,83 @@
+# 1. PV (NFS 물리적 연결)
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-mysql-data
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  nfs:
+    server: 172.16.0.3
+    path: /mnt/DATA2/mysql/master/data
+---
+# 2. PVC (연결 요청)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-mysql-data
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  volumeName: pv-mysql-data
+---
+# 3. Headless Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-master
+spec:
+  clusterIP: None
+  selector:
+    app: mysql-master
+  ports:
+    - port: 3306
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql-master
+spec:
+  serviceName: "mysql-master"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-master
+  template:
+    metadata:
+      labels:
+        app: mysql-master
+    spec:
+      # 특정 노드로 강제 지정
+      nodeSelector:
+        kubernetes.io/hostname: mysql
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: "user1234"
+        volumeMounts:
+        - name: mysql-data
+          mountPath: /var/lib/mysql
+        - name: mysql-config
+          mountPath: /etc/mysql/my.cnf
+        - name: mysql-initdb
+          mountPath: /docker-entrypoint-initdb.d
+      volumes:
+      - name: mysql-data
+        persistentVolumeClaim:
+          claimName: pvc-mysql-data
+      - name: mysql-initdb
+        nfs:
+          server: 172.16.0.3
+          path: /mnt/DATA2/mysql/master/initdb.d
+      - name: mysql-config
+        hostPath:
+          path: /home/an/volumes/my.cnf
+          type: File

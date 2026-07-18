@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: redis-backup
+spec:
+  schedule: "0 * * * *"   # 1시간마다
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          nodeSelector:
+            kubernetes.io/hostname: mysql
+          containers:
+          - name: redis-backup
+            image: alpine:latest
+            command:
+            - sh
+            - -c
+            - cp -r /redis/data/* /redis/backup/$(date +%Y%m%d_%H)/
+            volumeMounts:
+            - name: redis-data
+              mountPath: /redis/data
+            - name: nfs-backup
+              mountPath: /backup
+          restartPolicy: OnFailure
+          volumes:
+          - name: redis-data
+            hostPath:
+              path: /home/an/redis/data
+          - name: nfs-backup
+            nfs:
+              server: 172.16.0.3
+              path: /mnt/DATA2/redis/backup
