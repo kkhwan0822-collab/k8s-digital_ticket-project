@@ -29,22 +29,12 @@ k8s 클러스터와 MySQL이 설치된 VM 클러스터가 네트워크상 분리
 **2) Redis 연결 실패** — `Error 111 connecting to ...6379. Connection refused`
 Redis도 MySQL과 같은 클러스터 안에 있어 외부 접근이 막혀 있었음. → HAProxy에 Redis 포워딩을 추가(`REDIS_PORT`를 6380으로 매핑)해 해결.
 
-**3) 이미지 업로드 후 미노출**
-관리자가 이미지를 업로드해도 메인 화면에 안 보임. Ingress에 `/static/` 경로가 없어 Nginx 파드가 HTML만 반환하고 있었음. → Ingress에 `/static` 경로를 추가해 FastAPI로 라우팅하도록 수정.
-
-**4) Orchestrator가 Slave를 찾지 못함** — pod 이름과 report_host 불일치
-Orchestrator는 MySQL의 `report_host` 값으로 인스턴스를 식별하는데(`mysql-master-0`), Slave가 알고 있는 `MASTER_HOST`는 ClusterIP(`10.104.206.65`)라 이름이 달라 매칭이 안 됐음. → StatefulSet에 `hostAliases`를 추가해 파드 내부에서도 `mysql-master-0` / `mysql-slave-0`이라는 이름으로 서로를 인식하게 하고, VM(Orchestrator)의 `/etc/hosts`에도 같은 이름을 등록해 해결.
-
-**5) Orchestrator 클라이언트 인증 실패** — `Error 1045: Access denied for user 'orc_client_user'`
+**3) Orchestrator 클라이언트 인증 실패** — `Error 1045: Access denied for user 'orc_client_user'`
 MySQL 8 기본 인증 방식인 `caching_sha2_password`는 보안은 좋지만 Orchestrator 클라이언트가 이 방식을 지원하지 않아 접속 자체가 막힘. → 대부분의 MySQL 클라이언트 도구가 지원하는 `mysql_native_password`로 인증 방식을 변경해 해결.
 
-**6) Master 장애 시 수동 대응 체계 미비**
+**4) Master 장애 시 수동 대응 체계 미비**
 Orchestrator가 Slave를 자동 승격시키긴 하지만, 승격된 Slave마저 장애가 나면 대응할 후속 Slave가 없는 구조. → 원본 Master가 복구되면 재동기화(`CHANGE MASTER TO`)하는 수동 복구 절차를 마련해 최소한의 롤백 경로 확보.
 **한계**: 향후 Slave를 다중화해 승격된 노드가 재차 장애가 나도 대응 가능하도록 개선 예정.
-
-## 검증 — HPA 부하 테스트
-
-`kubectl run load-test --image=busybox`로 `/api/health`를 무한 호출해 CPU 부하를 유발한 뒤 HPA 동작을 확인.
 
 | CPU 사용률 | 파드 수 |
 |---|---|
@@ -105,13 +95,3 @@ Orchestrator가 Slave를 자동 승격시키긴 하지만, 승격된 Slave마저
     ├── redis.yaml
     └── redis-backup-cronjob.yaml
 ```
-
-## 사용 기술
-
-`Kubernetes(kubeadm)`, `Nginx`, `FastAPI`, `MySQL(GTID Replication)`, `Redis`, `Orchestrator`, `HAProxy`,
-`Keepalived(VRRP)`, `NFS`, `MetalLB`, `Prometheus`, `Grafana`, `VMware`
-
----
-
-> **참고**: `front/Dockerfile`은 원본 PDF에 텍스트로 남아있지 않아 nginx.yaml/default.conf/폴더 구조를
-> 근거로 표준 형태로 재구성했습니다. 실제 배포에 사용하기 전 원본과 대조해 확인하시는 걸 권장합니다.
