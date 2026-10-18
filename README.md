@@ -13,9 +13,9 @@
 
 ## 왜 이렇게 설계했는가
 
-- **GTID 복제 + Orchestrator 자동 Failover**: Master 장애를 약 6초 내 감지해 Slave를 자동 승격시키고, 승격 성공 시 failover.sh가 HAProxy 설정을 새 Master로 갱신해 FastAPI는 연결 정보 변경 없이 트래픽을 이어가도록 설계함.
+- **GTID 복제 + Orchestrator 자동 Failover**: Master 장애를 설정 기준 약 6초 내 감지해 Slave를 자동 승격시키고, 승격 성공 시 failover.sh가 HAProxy 설정을 새 Master로 갱신해 FastAPI는 연결 정보 변경 없이 트래픽을 이어가도록 설계함.
 - **Orchestrator 상태 저장소로 SQLite 사용**: master/slave 상태 이력, 복구 기록, 토폴로지 구조를 저장해야 하는데, 별도 DB 서버를 두면 그 DB가 다시 mysql-pod에 의존하는 순환 구조가 됨. SQLite는 서버·포트 없이 파일 하나로 끝나서 이 의존성 문제를 피할 수 있어 선택함.
-- **HAProxy로 이종 클러스터 네트워크 브릿지**: Kubernetes 클러스터와 MySQL/Redis가 설치된 VM 클러스터가 네트워크상 분리되어 있어 파드에서 직접 접근이 불가능했음. MySQL Master VM에 HAProxy를 두고 MySQL(3307→3306), Redis(6380→6379)를 포트로 구분해 TCP 모드로 포워딩함.
+- **HAProxy로 이종 클러스터 네트워크 브릿지**: 애플리케이션용 K8s 클러스터와 MySQL/Redis용 K8s 클러스터가 네트워크상 분리되어 있어 파드에서 직접 접근이 불가능했음. MySQL Master VM에 HAProxy를 두고 MySQL(3307→3306), Redis(6380→6379)를 포트로 구분해 TCP 모드로 포워딩함.
 - **HPA 기반 오토스케일링**: CPU 사용률 70% 기준 FastAPI 파드 최소 2개~최대 5개 자동 확장함.
 - **NFS 직접 마운트 + 별도 디스크 이원화**: MySQL Master·이미지 데이터는 NFS PV/PVC로 직접 마운트해 파드 재생성에도 유지. Slave·Redis는 VMware 디스크를 별도로 붙여 저장하고, Slave는 새벽 2시 mysqldump, Redis는 1시간마다 디렉토리째 NFS 백업함.
 - **Redis 캐싱 + 동시성 제어**: 메뉴 조회는 Redis 캐시 우선, 구매 시점엔 Redis로 중복 구매를 막고 MySQL `FOR UPDATE`로 재고 차감 동시성 보장함. 일회용 QR 토큰은 FastAPI가 생성해 MySQL에 저장 + Redis에 TTL로 이중 관리함.
