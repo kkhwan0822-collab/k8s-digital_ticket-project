@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     FOREIGN KEY (menu_id) REFERENCES menus(menu_id) ON DELETE CASCADE
 );
 
--- 5. 초기 관리자 계정 생성 (ID: admin / PW: admin1234)
+-- 5. 초기 관리자 계정 생성 (ID: admin)
 INSERT INTO users (username, password, role)
 VALUES ('admin', 'admin1234', 'ADMIN')
 ON DUPLICATE KEY UPDATE username=username;
