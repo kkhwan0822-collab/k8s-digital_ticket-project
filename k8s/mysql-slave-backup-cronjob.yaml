@@ -21,7 +21,7 @@ spec:
             command:
             - sh
             - -c
-            - mysqldump -h mysql-slave.default.svc.cluster.local -u root -puser1234 --all-databases > /backup/slave_$(date +%Y%m%d).sql
+            - mysqldump -h mysql-slave.default.svc.cluster.local -u root -p"${DB_PASSWORD}" --all-databases > /backup/slave_$(date +%Y%m%d).sql
             volumeMounts:
             - name: backup
               mountPath: /backup
