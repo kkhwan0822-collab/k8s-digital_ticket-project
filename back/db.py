@@ -6,7 +6,7 @@ from mysql.connector import pooling
 DB_HOST = os.getenv("DB_HOST", "mysql-master")
 DB_PORT = int(os.getenv("DB_PORT", "3306"))
 DB_USER = os.getenv("DB_USER", "root")
-DB_PASS = os.getenv("DB_PASS", "user1234")
+DB_PASS = os.getenv("DB_PASS", "<DB_PASSWORD>")
 DB_NAME = os.getenv("DB_NAME", "mydb")
 POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "5"))
 
