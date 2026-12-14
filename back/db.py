@@ -114,7 +114,7 @@ def init_db(retries: int = 10, delay: int = 5):
     # 관리자 계정 없으면 생성
     cur.execute("""
         INSERT IGNORE INTO users (username, password, role)
-        VALUES ('admin', 'admin1234', 'ADMIN')
+        VALUES ('admin', '<ADMIN_PASSWORD>', 'ADMIN')
     """)
 
     conn.commit()
