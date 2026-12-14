@@ -23,12 +23,13 @@
 ## 왜 이렇게 설계했는가
 
 - **앱 클러스터와 DB 클러스터 분리**: 앱이 늘어날 때 DB와 같은 클러스터에서 자원을 나눠 쓰지 않도록 kubeadm으로 클러스터를 따로 구축. DB는 ClusterIP로 두어 외부에 노출하지 않음
-- **HAProxy로 두 클러스터 연결**: 앱 클러스터의 파드가 DB 클러스터 내부 주소에 직접 닿을 수 없어, 주 DB VM에 HAProxy를 두고 MySQL(3307 → 3306)과 Redis(6380 → 6379)를 포트로 구분해 TCP 모드로 포워딩
+- **HAProxy로 두 클러스터 연결**: 앱 클러스터의 파드가 DB 클러스터 내부 주소에 직접 닿을 수 없어, 주 DB VM에 HAProxy를 두고 3307 포트로 받은 요청을 MySQL(3306)로 TCP 포워딩
 - **GTID 복제와 Orchestrator 자동 승격**: 주 DB 장애를 설정 기준 약 6초 안에 감지해 예비 DB를 자동 승격. 승격 직후 failover.sh가 HAProxy 대상을 새 주 DB로 바꿔 FastAPI는 연결 정보를 바꾸지 않고 요청을 이어감
 - **Orchestrator 상태 저장소로 SQLite 사용**: 주 DB와 예비 DB 상태 이력, 복구 기록, 토폴로지를 저장해야 하는데 별도 DB 서버를 두면 그 DB가 다시 MySQL 파드에 의존하는 순환 구조가 됨. 서버와 포트 없이 파일 하나로 동작하는 SQLite로 이 의존성을 피함
-- **데이터 저장 이원화**: 주 DB와 이미지 데이터는 NFS를 PV와 PVC로 연결해 파드가 다시 떠도 유지. 예비 DB와 Redis는 VM 로컬 디스크에 저장하고, 예비 DB는 매일 새벽 2시 mysqldump, Redis는 1시간마다 NFS에 백업
+- **데이터 저장 이원화**: 주 DB와 이미지 데이터는 NFS를 PV와 PVC로 연결해 파드가 다시 떠도 유지. 예비 DB는 VM 로컬 디스크에 저장하고 매일 새벽 2시 mysqldump로 NFS에 백업
 - **HPA 자동 확장**: CPU 사용률 70%를 넘으면 FastAPI 파드를 최소 2개에서 최대 5개까지 자동 확장
 - **Keepalived로 베스천 이중화**: 베스천 2대를 VRRP로 이중화해 한 대가 멈춰도 접속이 끊기지 않도록 구성
+- **모니터링**: 모니터링 VM에 Prometheus와 Grafana를 두고 node-exporter와 mysqld-exporter로 노드와 DB 지표를 수집해 대시보드로 확인
 
 ## 검증
 
@@ -45,12 +46,11 @@
 
 ## 트러블슈팅
 
-### 1) 클러스터 분리 후 MySQL과 Redis 연결 실패
+### 1) 클러스터 분리 후 MySQL 연결 실패
 
-- MySQL: `Host '172.16.0.12' is not allowed to connect`
-- Redis: `Error 111 connecting to ...:6379. Connection refused`
+`Host '172.16.0.12' is not allowed to connect`
 
-앱 클러스터와 DB 클러스터가 분리되어 FastAPI가 DB 클러스터 안의 MySQL과 Redis에 직접 접근할 수 없었음. → 주 DB VM에 HAProxy를 설치해 각 ClusterIP로 포워딩하고, FastAPI 설정은 DB_PORT를 3307, REDIS_PORT를 6380으로만 바꿔 해결
+앱 클러스터와 DB 클러스터가 분리되어 FastAPI가 DB 클러스터 안의 MySQL에 직접 접근할 수 없었음. → 주 DB VM에 HAProxy를 설치해 MySQL ClusterIP로 포워딩하고, FastAPI 설정은 DB_PORT만 3307로 바꿔 해결
 
 ### 2) 승격 후에도 HAProxy가 멈춘 주 DB를 바라보는 문제
 
@@ -58,7 +58,11 @@ Orchestrator가 예비 DB를 승격해도 HAProxy 설정에는 기존 주 DB 주
 
 ![장애 시 DB 전환 흐름](./images/failover-flow.png)
 
-### 3) Orchestrator 클라이언트 인증 실패
+### 3) Orchestrator가 주 DB와 예비 DB의 복제 관계를 인식하지 못하는 문제
+
+Orchestrator는 report_host 이름으로 DB를 인식하는데, 예비 DB는 주 DB를 IP(MASTER_HOST)로 알고 있어 이름이 달라 매칭 실패. 쿠버네티스 DNS도 FQDN만 알고 있어 짧은 이름을 찾지 못함. → 주 DB와 예비 DB의 my.cnf에 report_host를 짧은 이름(mysql-master-0, mysql-slave-0)으로 지정하고, StatefulSet에 hostAliases를 추가해 파드 안에서도 이름으로 찾도록 구성
+
+### 4) Orchestrator 클라이언트 인증 실패
 
 `Error 1045: Access denied for user 'orc_client_user'`
 
@@ -81,7 +85,6 @@ MySQL 8 기본 인증 방식인 caching_sha2_password를 Orchestrator 클라이�
 │   ├── data.py                   # 메뉴 조회, 구매, QR, 마이페이지, 관리자 통계 API
 │   ├── db.py                     # MySQL Connection Pool, 테이블 초기화
 │   ├── menu.py                   # 관리자 메뉴 CRUD, 이미지 업로드
-│   ├── redis_helper.py           # QR, 세션, 중복 구매 방지, 캐시
 │   ├── auth.py                   # 관리자 로그인, 로그아웃
 │   └── requirements.txt
 ├── front/                        # 정적 프론트엔드
@@ -118,7 +121,5 @@ MySQL 8 기본 인증 방식인 caching_sha2_password를 Orchestrator 클라이�
     ├── fastapi-hpa.yaml
     ├── mysql-master.yaml         # PV, PVC, Headless Service, StatefulSet
     ├── mysql-slave.yaml
-    ├── mysql-slave-backup-cronjob.yaml
-    ├── redis.yaml
-    └── redis-backup-cronjob.yaml
+    └── mysql-slave-backup-cronjob.yaml
 ```
