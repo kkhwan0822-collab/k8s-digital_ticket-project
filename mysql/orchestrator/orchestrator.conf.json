@@ -6,7 +6,7 @@
   "SQLite3DataFile": "/var/lib/orchestrator/orchestrator.db",
 
   "MySQLTopologyUser": "orchestrator",
-  "MySQLTopologyPassword": "orch1234",
+  "MySQLTopologyPassword": "<ORCH_PASSWORD>",
 
   "MySQLConnectTimeoutSeconds": 2,
   "MySQLTopologyReadTimeoutSeconds": 5,
