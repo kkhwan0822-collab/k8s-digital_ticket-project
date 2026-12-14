@@ -14,7 +14,7 @@ KUBECTL=$(which kubectl)
 cp /etc/haproxy/haproxy.cfg /etc/haproxy/haproxy.cfg.bak.$(date +%Y%m%d_%H%M%S)
 
 # slave read_only 해제 + 복제 중지
-$KUBECTL exec mysql-slave-0 -- mysql -u root -puser1234 -e "
+$KUBECTL exec mysql-slave-0 -- mysql -u root -p"${DB_PASSWORD}" -e "
 STOP SLAVE;
 RESET SLAVE ALL;
 SET GLOBAL read_only = OFF;
