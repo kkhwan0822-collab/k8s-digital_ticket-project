@@ -61,7 +61,7 @@ spec:
         image: mysql:8.0
         env:
         - name: MYSQL_ROOT_PASSWORD
-          value: "user1234"
+          value: "<DB_PASSWORD>"
         volumeMounts:
         - name: mysql-data
           mountPath: /var/lib/mysql
