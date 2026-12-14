@@ -38,5 +38,5 @@ CREATE TABLE IF NOT EXISTS tickets (
 
 -- 5. 초기 관리자 계정 생성 (ID: admin)
 INSERT INTO users (username, password, role)
-VALUES ('admin', 'admin1234', 'ADMIN')
+VALUES ('admin', '<ADMIN_PASSWORD>', 'ADMIN')
 ON DUPLICATE KEY UPDATE username=username;
